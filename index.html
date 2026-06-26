@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Stack Tower</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #07080F;
+  --surface: rgba(255,255,255,0.04);
+  --border: rgba(255,255,255,0.07);
+  --text: #F0F4FF;
+  --text2: #6B7A99;
+  --purple: #8B5CF6;
+  --purple2: #A78BFA;
+  --cyan: #06B6D4;
+  --cyan2: #67E8F9;
+  --pink: #EC4899;
+  --yellow: #F59E0B;
+  --green: #10B981;
+  --red: #EF4444;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--text);
+}
+
+/* ── BACKGROUND ── */
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── SCREENS ── */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  transition: opacity 0.35s, transform 0.35s;
+}
+
+.screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.96);
+}
+
+/* ── MENU SCREEN ── */
+#menuScreen {
+  gap: 0;
+  justify-content: space-between;
+  padding: 48px 24px 36px;
+}
+
+.menu-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-logo {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--text2);
+  text-transform: uppercase;
+}
+
+.game-title {
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: -3px;
+  line-height: 0.95;
+  text-align: center;
+  background: linear-gradient(135deg, #fff 0%, var(--purple2) 50%, var(--cyan2) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.game-subtitle {
+  font-size: 13px;
+  color: var(--text2);
+  margin-top: 4px;
+}
+
+/* Mini tower preview */
+.tower-preview {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 3px;
+  margin: 32px 0;
+}
+
+.preview-block {
+  border-radius: 6px;
+  height: 18px;
+  animation: floatBlock 3s ease-in-out infinite;
+}
+
+@keyframes floatBlock {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.preview-block:nth-child(1) { width: 160px; background: linear-gradient(90deg,#8B5CF6,#A78BFA); animation-delay:0s; }
+.preview-block:nth-child(2) { width: 145px; background: linear-gradient(90deg,#06B6D4,#67E8F9); animation-delay:0.15s; }
+.preview-block:nth-child(3) { width: 130px; background: linear-gradient(90deg,#EC4899,#F9A8D4); animation-delay:0.3s; }
+.preview-block:nth-child(4) { width: 118px; background: linear-gradient(90deg,#10B981,#6EE7B7); animation-delay:0.45s; }
+.preview-block:nth-child(5) { width: 108px; background: linear-gradient(90deg,#F59E0B,#FCD34D); animation-delay:0.6s; }
+.preview-block:nth-child(6) { width: 96px; background: linear-gradient(90deg,#EF4444,#FCA5A5); animation-delay:0.75s; }
+
+.menu-stats {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.menu-stat {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.menu-stat-num {
+  font-size: 26px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--cyan2), var(--purple2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+
+.menu-stat-lbl {
+  font-size: 10px;
+  color: var(--text2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.menu-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.btn-play {
+  width: 100%;
+  padding: 20px;
+  background: linear-gradient(135deg, var(--purple) 0%, var(--cyan) 100%);
+  border: none;
+  border-radius: 18px;
+  color: white;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 8px 32px rgba(139,92,246,0.45);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.1s;
+}
+
+.btn-play::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  animation: shimmer 2.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+
+.btn-play:active { transform: scale(0.97); }
+
+.btn-howto {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 24px;
+  color: var(--text2);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+
+/* ── GAME SCREEN ── */
+#gameScreen {
+  padding: 0;
+  justify-content: flex-start;
+}
+
+.game-hud-top {
+  width: 100%;
+  padding: 14px 20px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  z-index: 2;
+  position: relative;
+}
+
+.score-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.score-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: var(--text2);
+  text-transform: uppercase;
+}
+
+.score-num {
+  font-size: 58px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -3px;
+  background: linear-gradient(135deg, #fff 0%, var(--purple2) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: transform 0.1s;
+}
+
+.score-num.bump {
+  transform: scale(1.15);
+}
+
+.hud-right-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 20px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill-best {
+  background: rgba(245,158,11,0.12);
+  border: 1px solid rgba(245,158,11,0.25);
+  color: var(--yellow);
+}
+
+.pill-combo {
+  background: rgba(236,72,153,0.12);
+  border: 1px solid rgba(236,72,153,0.25);
+  color: var(--pink);
+  transition: all 0.2s;
+}
+
+.pill-combo.active {
+  background: rgba(236,72,153,0.25);
+  box-shadow: 0 0 12px rgba(236,72,153,0.3);
+}
+
+/* Speed bar */
+.speed-bar-wrap {
+  width: 100%;
+  padding: 10px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+  position: relative;
+}
+
+.speed-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--text2);
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.speed-track {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.speed-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--yellow), var(--red));
+  border-radius: 2px;
+  transition: width 0.5s;
+  width: 20%;
+}
+
+/* Canvas area */
+.canvas-zone {
+  flex: 1;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#gameCanvas {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+/* Floating labels */
+.float-label {
+  position: absolute;
+  font-size: 20px;
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 5;
+  animation: floatUp 0.9s ease forwards;
+  white-space: nowrap;
+}
+
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-60px) scale(0.8); }
+}
+
+/* Tap button */
+.tap-zone {
+  width: 100%;
+  padding: 8px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+  position: relative;
+}
+
+.tap-btn {
+  width: 100%;
+  max-width: 360px;
+  padding: 20px;
+  background: linear-gradient(135deg, var(--purple) 0%, var(--cyan) 100%);
+  border: none;
+  border-radius: 20px;
+  color: white;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(139,92,246,0.4);
+  transition: transform 0.08s, box-shadow 0.08s;
+  position: relative;
+  overflow: hidden;
+}
+
+.tap-btn:active {
+  transform: scale(0.96);
+  box-shadow: 0 3px 12px rgba(139,92,246,0.25);
+}
+
+.tap-btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  transform: scale(0);
+  animation: ripple 0.6s linear;
+  pointer-events: none;
+}
+
+@keyframes ripple {
+  to { transform: scale(4); opacity: 0; }
+}
+
+.tap-hint {
+  font-size: 11px;
+  color: var(--text2);
+  letter-spacing: 0.5px;
+}
+
+/* ── GAME OVER SCREEN ── */
+#gameOverScreen {
+  gap: 20px;
+}
+
+.over-emoji { font-size: 60px; line-height: 1; }
+
+.over-title {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  text-align: center;
+}
+
+.over-cards {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 300px;
+}
+
+.over-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.over-card-num {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--cyan2), var(--purple2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.over-card-lbl {
+  font-size: 9px;
+  color: var(--text2);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.over-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 300px;
+}
+
+.btn-again {
+  padding: 18px;
+  background: linear-gradient(135deg, var(--purple), var(--cyan));
+  border: none;
+  border-radius: 16px;
+  color: white;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(139,92,246,0.35);
+}
+
+.btn-again:active { transform: scale(0.97); }
+
+.btn-menu-back {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text2);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Ad */
+.ad-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 50px;
+  background: rgba(7,8,15,0.97);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text2);
+  gap: 5px;
+  z-index: 100;
+}
+
+/* ── PERFECT FLASH ── */
+.perfect-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  animation: flashIn 0.4s ease forwards;
+}
+
+@keyframes flashIn {
+  0% { background: rgba(139,92,246,0.25); }
+  100% { background: transparent; }
+}
+</style>
+</head>
+<body>
+
+<!-- Animated BG particles -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- ══ MENU SCREEN ══ -->
+<div class="screen" id="menuScreen">
+  <div class="menu-top">
+    <div class="game-logo">by Abdullah · v2.0</div>
+    <div class="game-title">STACK<br>TOWER</div>
+    <div class="game-subtitle">Ne kadar yükseğe çıkabilirsin?</div>
+  </div>
+
+  <div class="tower-preview">
+    <div class="preview-block"></div>
+    <div class="preview-block"></div>
+    <div class="preview-block"></div>
+    <div class="preview-block"></div>
+    <div class="preview-block"></div>
+    <div class="preview-block"></div>
+  </div>
+
+  <div class="menu-stats">
+    <div class="menu-stat">
+      <div class="menu-stat-num" id="menuBest">0</div>
+      <div class="menu-stat-lbl">En İyi</div>
+    </div>
+    <div class="menu-stat">
+      <div class="menu-stat-num" id="menuPlays">0</div>
+      <div class="menu-stat-lbl">Oyun</div>
+    </div>
+    <div class="menu-stat">
+      <div class="menu-stat-num" id="menuBestCombo">0</div>
+      <div class="menu-stat-lbl">Combo</div>
+    </div>
+  </div>
+
+  <div class="menu-bottom">
+    <button class="btn-play" onclick="startGame()">▶ OYNA</button>
+    <button class="btn-howto" onclick="showHowto()">Nasıl Oynanır?</button>
+  </div>
+</div>
+
+<!-- ══ GAME SCREEN ══ -->
+<div class="screen hidden" id="gameScreen">
+  <div class="game-hud-top">
+    <div class="score-block">
+      <div class="score-label">Skor</div>
+      <div class="score-num" id="scoreNum">0</div>
+    </div>
+    <div class="hud-right-stack">
+      <div class="pill pill-best">🏆 <span id="bestNum">0</span></div>
+      <div class="pill pill-combo" id="comboPill">🔥 <span id="comboNum">0</span>x</div>
+    </div>
+  </div>
+
+  <div class="speed-bar-wrap">
+    <div class="speed-label">HIZ</div>
+    <div class="speed-track"><div class="speed-fill" id="speedFill"></div></div>
+  </div>
+
+  <div class="canvas-zone">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div class="tap-zone">
+    <button class="tap-btn" id="tapBtn" onclick="handleTap(event)">
+      👆 &nbsp; DOKUN
+    </button>
+    <div class="tap-hint">Bloğu tam üstüne hizala</div>
+  </div>
+</div>
+
+<!-- ══ GAME OVER SCREEN ══ -->
+<div class="screen hidden" id="gameOverScreen">
+  <div class="over-emoji" id="overEmoji">💥</div>
+  <div class="over-title" id="overTitle">Oyun Bitti!</div>
+
+  <div class="over-cards">
+    <div class="over-card">
+      <div class="over-card-num" id="overScore">0</div>
+      <div class="over-card-lbl">Skor</div>
+    </div>
+    <div class="over-card">
+      <div class="over-card-num" id="overBest">0</div>
+      <div class="over-card-lbl">En İyi</div>
+    </div>
+    <div class="over-card">
+      <div class="over-card-num" id="overCombo">0</div>
+      <div class="over-card-lbl">Max Combo</div>
+    </div>
+  </div>
+
+  <div class="over-btns">
+    <button class="btn-again" onclick="startGame()">🔄 &nbsp; Tekrar Oyna</button>
+    <button class="btn-menu-back" onclick="showMenu()">Ana Menü</button>
+  </div>
+</div>
+
+<!-- Ad -->
+<div class="ad-bar">📢 AdMob Banner · 320×50</div>
+
+<script>
+// ── BG PARTICLES ──
+const bgC = document.getElementById('bgCanvas');
+const bgX = bgC.getContext('2d');
+bgC.width = window.innerWidth;
+bgC.height = window.innerHeight;
+
+const COLORS = ['#8B5CF6','#06B6D4','#EC4899','#10B981','#F59E0B'];
+const particles = Array.from({length: 40}, () => ({
+  x: Math.random() * bgC.width,
+  y: Math.random() * bgC.height,
+  r: Math.random() * 1.5 + 0.4,
+  vx: (Math.random() - 0.5) * 0.25,
+  vy: (Math.random() - 0.5) * 0.25,
+  color: COLORS[Math.floor(Math.random() * COLORS.length)],
+  alpha: Math.random() * 0.4 + 0.1
+}));
+
+function bgLoop() {
+  bgX.clearRect(0, 0, bgC.width, bgC.height);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = bgC.width;
+    if (p.x > bgC.width) p.x = 0;
+    if (p.y < 0) p.y = bgC.height;
+    if (p.y > bgC.height) p.y = 0;
+    bgX.beginPath();
+    bgX.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    bgX.fillStyle = p.color;
+    bgX.globalAlpha = p.alpha;
+    bgX.fill();
+  });
+  bgX.globalAlpha = 1;
+  requestAnimationFrame(bgLoop);
+}
+bgLoop();
+
+// ── STATE ──
+let score = 0, best = 0, combo = 0, maxCombo = 0, plays = 0, bestCombo = 0;
+let stack = [], moving = null;
+let dir = 1, speed = 2.8;
+let animId = null;
+let colorIdx = 0;
+let gameActive = false;
+
+const PALETTE = [
+  ['#8B5CF6','#C4B5FD'],
+  ['#06B6D4','#67E8F9'],
+  ['#EC4899','#F9A8D4'],
+  ['#10B981','#6EE7B7'],
+  ['#F59E0B','#FCD34D'],
+  ['#EF4444','#FCA5A5'],
+  ['#3B82F6','#93C5FD'],
+];
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const BLOCK_H = 20;
+
+function resizeCanvas() {
+  const zone = canvas.parentElement;
+  canvas.width = zone.clientWidth - 32;
+  canvas.height = zone.clientHeight - 16;
+}
+
+// ── SCREENS ──
+function showScreen(id) {
+  ['menuScreen','gameScreen','gameOverScreen'].forEach(s => {
+    document.getElementById(s).classList.add('hidden');
+  });
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function showMenu() {
+  cancelAnimationFrame(animId);
+  gameActive = false;
+  document.getElementById('menuBest').textContent = best;
+  document.getElementById('menuPlays').textContent = plays;
+  document.getElementById('menuBestCombo').textContent = bestCombo;
+  showScreen('menuScreen');
+}
+
+function showHowto() {
+  alert('Blok sallanırken DOKUN butonuna bas!\nPerfect = tam üst üste = combo bonus\nKaçırırsan oyun biter.');
+}
+
+// ── GAME ──
+function startGame() {
+  resizeCanvas();
+  cancelAnimationFrame(animId);
+  score = 0; combo = 0; maxCombo = 0; colorIdx = 0;
+  speed = 2.8; gameActive = true; plays++;
+  updateHUD();
+
+  const BASE_W = canvas.width * 0.72;
+  const cx = (canvas.width - BASE_W) / 2;
+  stack = [];
+
+  for (let i = 0; i < 5; i++) {
+    stack.push({
+      x: cx, y: canvas.height - BLOCK_H - i * (BLOCK_H + 3),
+      w: BASE_W,
+      colors: PALETTE[i % PALETTE.length]
+    });
+  }
+
+  dir = Math.random() > 0.5 ? 1 : -1;
+  spawnMoving();
+  showScreen('gameScreen');
+  gameLoop();
+}
+
+function spawnMoving() {
+  const top = stack[stack.length - 1];
+  moving = {
+    x: dir > 0 ? -top.w - 10 : canvas.width + 10,
+    y: top.y - BLOCK_H - 3,
+    w: top.w,
+    colors: PALETTE[colorIdx % PALETTE.length]
+  };
+  colorIdx++;
+}
+
+function handleTap(e) {
+  if (!gameActive || !moving) return;
+
+  // Ripple
+  if (e) {
+    const btn = document.getElementById('tapBtn');
+    const rip = document.createElement('span');
+    rip.className = 'tap-btn-ripple';
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(btn.clientWidth, btn.clientHeight);
+    rip.style.cssText = `width:${size}px;height:${size}px;left:${(btn.clientWidth-size)/2}px;top:${(btn.clientHeight-size)/2}px`;
+    btn.appendChild(rip);
+    setTimeout(() => rip.remove(), 700);
+  }
+
+  const top = stack[stack.length - 1];
+  const left = Math.max(moving.x, top.x);
+  const right = Math.min(moving.x + moving.w, top.x + top.w);
+  const overlap = right - left;
+
+  if (overlap <= 0) { triggerGameOver(); return; }
+
+  const diff = Math.abs(moving.x - top.x);
+  let label = '';
+
+  if (diff < 5) {
+    moving.x = top.x; moving.w = top.w;
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    if (combo > bestCombo) bestCombo = combo;
+    label = combo > 2 ? `🔥 PERFECT x${combo}` : '✨ PERFECT';
+    spawnFloatLabel(label, '#A78BFA', true);
+    screenFlash();
+  } else if (diff < 18) {
+    moving.x = left; moving.w = overlap;
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    if (combo > bestCombo) bestCombo = combo;
+    label = '👌 İYİ';
+    spawnFloatLabel(label, '#67E8F9', false);
+  } else {
+    moving.x = left; moving.w = overlap;
+    combo = 0;
+    label = '+1';
+    spawnFloatLabel(label, '#94A3B8', false);
+  }
+
+  stack.push({ x: moving.x, y: moving.y, w: moving.w, colors: moving.colors });
+  score++;
+  if (score > best) best = score;
+  speed = Math.min(2.8 + score * 0.09, 9);
+
+  // Scroll up
+  if (stack.length > 9) {
+    const shift = BLOCK_H + 3;
+    stack.forEach(b => b.y += shift);
+    moving.y += shift;
+  }
+
+  updateHUD();
+  dir = -dir;
+  spawnMoving();
+}
+
+function triggerGameOver() {
+  gameActive = false;
+  cancelAnimationFrame(animId);
+
+  document.getElementById('overScore').textContent = score;
+  document.getElementById('overBest').textContent = best;
+  document.getElementById('overCombo').textContent = maxCombo;
+
+  if (score >= 20) {
+    document.getElementById('overEmoji').textContent = '🏆';
+    document.getElementById('overTitle').textContent = 'Harika!';
+  } else if (score >= 10) {
+    document.getElementById('overEmoji').textContent = '⭐';
+    document.getElementById('overTitle').textContent = 'Fena Değil!';
+  } else {
+    document.getElementById('overEmoji').textContent = '💥';
+    document.getElementById('overTitle').textContent = 'Oyun Bitti!';
+  }
+
+  setTimeout(() => showScreen('gameOverScreen'), 300);
+}
+
+function spawnFloatLabel(text, color, big) {
+  const zone = document.querySelector('.canvas-zone');
+  const el = document.createElement('div');
+  el.className = 'float-label';
+  el.textContent = text;
+  el.style.color = color;
+  el.style.fontSize = big ? '24px' : '18px';
+  el.style.left = '50%';
+  el.style.top = '38%';
+  el.style.transform = 'translateX(-50%)';
+  zone.appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+function screenFlash() {
+  const fl = document.createElement('div');
+  fl.className = 'perfect-flash';
+  document.body.appendChild(fl);
+  setTimeout(() => fl.remove(), 400);
+}
+
+function updateHUD() {
+  const sn = document.getElementById('scoreNum');
+  sn.textContent = score;
+  sn.classList.add('bump');
+  setTimeout(() => sn.classList.remove('bump'), 120);
+
+  document.getElementById('bestNum').textContent = best;
+  document.getElementById('comboNum').textContent = combo;
+
+  const cp = document.getElementById('comboPill');
+  cp.classList.toggle('active', combo > 1);
+
+  const pct = Math.min(((speed - 2.8) / 6.2) * 100, 100);
+  document.getElementById('speedFill').style.width = `${Math.max(pct, 5)}%`;
+}
+
+// ── DRAW ──
+function drawBlock(b, glow) {
+  const [c1, c2] = b.colors;
+  const grad = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + BLOCK_H);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+
+  if (glow) {
+    ctx.shadowColor = c1;
+    ctx.shadowBlur = 20;
+  }
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  rr(b.x, b.y, b.w, BLOCK_H, 5);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Top shine
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.beginPath();
+  rr(b.x + 3, b.y + 3, b.w - 6, 5, 2);
+  ctx.fill();
+
+  // Bottom shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.beginPath();
+  rr(b.x + 3, b.y + BLOCK_H - 5, b.w - 6, 4, 2);
+  ctx.fill();
+}
+
+function rr(x, y, w, h, r) {
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Shadow under tower
+  const top = stack[stack.length-1];
+  ctx.fillStyle = 'rgba(139,92,246,0.06)';
+  ctx.beginPath();
+  ctx.ellipse(canvas.width/2, canvas.height - 10, top.w/2, 8, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  stack.forEach((b, i) => drawBlock(b, i === stack.length-1));
+
+  if (moving && gameActive) {
+    moving.x += dir * speed;
+    const maxX = canvas.width + moving.w + 10;
+    const minX = -moving.w - 10;
+    if (moving.x > maxX) { moving.x = maxX; dir = -1; }
+    if (moving.x < minX) { moving.x = minX; dir = 1; }
+    drawBlock(moving, true);
+
+    // Alignment guide (subtle)
+    const topBlock = stack[stack.length-1];
+    const alignX = topBlock.x + topBlock.w/2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4,8]);
+    ctx.beginPath();
+    ctx.moveTo(alignX, 0);
+    ctx.lineTo(alignX, moving.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  animId = requestAnimationFrame(gameLoop);
+}
+
+// Touch
+document.addEventListener('touchstart', e => {
+  if (e.target.closest('button') || e.target.closest('#menuScreen') || e.target.closest('#gameOverScreen')) return;
+  if (document.getElementById('gameScreen').classList.contains('hidden')) return;
+  handleTap(null);
+}, { passive: true });
+
+// Init
+showMenu();
+</script>
+</body>
+</html>
